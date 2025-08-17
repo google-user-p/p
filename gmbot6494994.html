@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التحقق البشري - Google</title>
+    <style>
+        body {
+            font-family: 'Roboto', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            line-height: 1.6;
+        }
+        .email-box {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            padding: 16px;
+            text-align: center;
+            border-bottom: 1px solid #e0e0e0;
+            background-color: #f8f9fa;
+        }
+        .google-logo {
+            height: 24px;
+        }
+        .content {
+            padding: 24px;
+            text-align: center;
+        }
+        .title {
+            font-size: 18px;
+            color: #202124;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        .captcha-box {
+            background: #f8f9fa;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .captcha-code {
+            font-size: 24px;
+            letter-spacing: 5px;
+            color: #1a73e8;
+            font-weight: bold;
+            margin: 15px 0;
+            user-select: none;
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #dadce0;
+        }
+        .input-field {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-size: 16px;
+            direction: ltr;
+        }
+        .verify-btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+            width: 100%;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .verify-btn:hover {
+            background: #1765cc;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .refresh-btn {
+            background: none;
+            border: none;
+            color: #5f6368;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        .note {
+            color: #5f6368;
+            font-size: 14px;
+            margin: 15px 0;
+        }
+        .case-sensitive {
+            color: #d93025;
+            font-weight: 500;
+        }
+        
+        /* نافذة جوجل المنبثقة */
+        .google-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-title {
+            font-size: 20px;
+            color: #202124;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+        .modal-text {
+            color: #5f6368;
+            margin-bottom: 20px;
+        }
+        .modal-btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="email-box">
+        <div class="header">
+            <img src="https://www.google.com/images/branding/googlelogo/1x/googlelogo_color_74x24dp.png" alt="Google" class="google-logo">
+        </div>
+        
+        <div class="content">
+            <div class="title">التحقق من أنك لست روبوتًا</div>
+            
+            <div class="captcha-box">
+                <p>لإكمال العملية، يرجى إدخال النص التالي:</p>
+                
+                <div class="captcha-code" id="captchaText">X7B9K2</div>
+                
+                <button class="refresh-btn" onclick="generateCaptcha()">↻ تحديث الرمز</button>
+                
+                <div class="note">ملاحظة: <span class="case-sensitive">يجب كتابة الأحرف كما هي (كبيرة/صغيرة)</span></div>
+                
+                <input type="text" class="input-field" id="userInput" placeholder="أدخل النص هنا">
+                
+                <button class="verify-btn" onclick="verifyCaptcha()">تحقق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة جوجل المنبثقة -->
+    <div class="google-modal" id="successModal">
+        <div class="modal-content">
+            <div class="modal-title">تم التحقق بنجاح</div>
+            <div class="modal-text">سيتم توجيهك الآن إلى الصفحة التالية</div>
+            <button class="modal-btn" onclick="redirectToPage()">متابعة</button>
+        </div>
+    </div>
+
+    <script>
+        function generateCaptcha() {
+            const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+            let captcha = "";
+            for (let i = 0; i < 6; i++) {
+                captcha += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            document.getElementById('captchaText').textContent = captcha;
+            document.getElementById('userInput').value = "";
+        }
+        
+        function verifyCaptcha() {
+            const userInput = document.getElementById('userInput').value;
+            const captchaText = document.getElementById('captchaText').textContent;
+            
+            if(userInput === captchaText) {
+                document.getElementById('successModal').style.display = 'flex';
+            } else {
+                alert("الرمز غير صحيح! يرجى إدخال الأحرف كما هي (كبيرة/صغيرة)");
+                generateCaptcha();
+            }
+        }
+        
+        function redirectToPage() {
+            // التوجيه إلى الصفحة المطلوبة
+            window.location.href = "gmail2025646484b.html";
+        }
+        
+        // توليد كابتشا أولي عند تحميل الصفحة
+        window.onload = generateCaptcha;
+    </script>
+</body>
+</html>
